@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#071126" />
+  <title>Tienes un regalo de Navidad</title>
+  <style>
+    /* ==========================================================================
+       VARIABLES DE DISEÑO Y PALETA NAVIDEÑA
+       ========================================================================== */
+    :root {
+      --azul-noche-profundo: #050b18;
+      --azul-noche: #0b1936;
+      --azul-horizonte: #152c57;
+      --rojo-navidad: #9e1b26;
+      --rojo-brillante: #c92a35;
+      --rojo-oscuro: #6d1018;
+      --dorado: #e4be63;
+      --dorado-claro: #faeaad;
+      --dorado-oscuro: #b38728;
+      --verde-pino: #195434;
+      --verde-claro: #27794c;
+      --crema-papel: #fff9ef;
+      --crema-borde: #f4e4c7;
+      --texto-oscuro: #2c1a14;
+      --fuente-serif: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
+    }
+
+    /* ==========================================================================
+       RESET Y CONTENEDOR PRINCIPAL (MOBILE-FIRST, 100dvh, SIN SCROLL HORIZONTAL)
+       ========================================================================== */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      overflow-x: hidden;
+      background-color: var(--azul-noche-profundo);
+      font-family: var(--fuente-serif);
+      color: var(--crema-papel);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    /* Escenario nocturno completo */
+    .escenario {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(44, 82, 152, 0.38) 0%, transparent 55%),
+        radial-gradient(circle at 82% 14%, rgba(250, 234, 173, 0.14) 0%, transparent 28%),
+        linear-gradient(180deg, var(--azul-noche-profundo) 0%, var(--azul-noche) 55%, var(--azul-horizonte) 100%);
+    }
+
+    /* Resplandor lunar decorativo */
+    .luna {
+      position: absolute;
+      top: clamp(18px, 5vh, 46px);
+      left: clamp(18px, 6vw, 60px);
+      width: clamp(46px, 9vw, 68px);
+      height: clamp(46px, 9vw, 68px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fffbe6 0%, #f5dfa0 58%, rgba(228, 190, 99, 0.25) 100%);
+      box-shadow:
+        0 0 28px rgba(250, 234, 173, 0.45),
+        0 0 70px rgba(228, 190, 99, 0.22);
+      opacity: 0.92;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Silueta invernal de colinas y pinos en la parte inferior */
+    .paisaje-fondo {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: clamp(90px, 18vh, 170px);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* Lienzos de fuegos artificiales (detrás de la carta) y nieve (continuos) */
+    #canvas-cielo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    #canvas-nieve {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    /* ==========================================================================
+       BOTÓN DE SILENCIO (ARRIBA A LA DERECHA, GRANDE Y TÁCTIL)
+       ========================================================================== */
+    .btn-silencio {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top, 14px));
+      right: max(14px, env(safe-area-inset-right, 14px));
+      z-index: 30;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(228, 190, 99, 0.65);
+      background: rgba(8, 19, 43, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--dorado-claro);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-silencio:hover {
+      background: rgba(18, 38, 80, 0.88);
+      border-color: var(--dorado-claro);
+    }
+
+    .btn-silencio:active {
+      transform: scale(0.92);
+    }
+
+    .btn-silencio svg {
+      width: 24px;
+      height: 24px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .btn-silencio.silenciado {
+      color: #f1a4a8;
+      border-color: rgba(241, 164, 168, 0.55);
+    }
+
+    /* ==========================================================================
+       PANTALLA INICIAL: TEXTOS Y REGALO INTERACTIVO
+       ========================================================================== */
+    .capa-regalo {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 440px;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .capa-regalo.desaparecer {
+      opacity: 0;
+      transform: scale(0.84) translateY(20px);
+      pointer-events: none;
+    }
+
+    .capa-regalo.oculto {
+      display: none;
+    }
+
+    .textos-inicio {
+      margin-bottom: clamp(22px, 4.5vh, 38px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .capa-regalo.abierto .textos-inicio {
+      opacity: 0;
+      transform: translateY(-16px);
+    }
+
+    .titulo-inicio {
+      font-size: clamp(1.95rem, 6.8vw, 2.85rem);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--crema-papel);
+      text-shadow: 0 3px 18px rgba(0, 0, 0, 0.55), 0 0 28px rgba(228, 190, 99, 0.25);
+      margin-bottom: 8px;
+    }
+
+    .subtitulo-inicio {
+      font-size: clamp(1.12rem, 4.2vw, 1.45rem);
+      font-style: italic;
+      color: var(--dorado-claro);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+      opacity: 0.95;
+    }
+
+    /* Botón grande del regalo */
+    .btn-regalo {
+      position: relative;
+      background: transparent;
+      border: none;
+      padding: 26px 26px 18px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      outline: none;
+    }
+
+    .btn-regalo:focus-visible .caja-regalo-wrap {
+      outline: 3px solid var(--dorado-claro);
+      outline-offset: 10px;
+      border-radius: 16px;
+    }
+
+    /* Aura cálida detrás del regalo */
+    .regalo-aura {
+      position: absolute;
+      width: clamp(200px, 56vw, 270px);
+      height: clamp(200px, 56vw, 270px);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(228, 190, 99, 0.28) 0%, rgba(196, 38, 52, 0.14) 45%, transparent 72%);
+      filter: blur(6px);
+      animation: respirar-aura 3.2s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    /* Sombra bajo el regalo */
+    .regalo-sombra {
+      width: clamp(148px, 40vw, 190px);
+      height: 22px;
+      margin-top: 10px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.62) 0%, transparent 72%);
+      transition: transform 0.35s ease, opacity 0.35s ease;
+    }
+
+    .caja-regalo-wrap {
+      position: relative;
+      width: clamp(156px, 42vw, 200px);
+      height: clamp(160px, 43vw, 205px);
+      transform-origin: center bottom;
+      animation: sacudir-regalo 2.8s ease-in-out infinite;
+      will-change: transform;
+    }
+
+    .capa-regalo.abierto .caja-regalo-wrap {
+      animation: none;
+    }
+
+    .capa-regalo.abierto .regalo-sombra {
+      transform: scale(0.82);
+      opacity: 0.4;
+    }
+
+    /* Destello dorado que brota del interior al abrirse */
+    .luz-interior {
+      position: absolute;
+      top: 34px;
+      left: 50%;
+      width: 110px;
+      height: 80px;
+      transform: translateX(-50%) scale(0.2);
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0%, #faeaad 40%, rgba(228, 190, 99, 0) 75%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .capa-regalo.abierto .luz-interior {
+      animation: destello-abrir 1.2s ease-out forwards;
+    }
+
+    /* Cuerpo de la caja */
+    .regalo-base {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 86%;
+      height: 66%;
+      border-radius: 6px 6px 12px 12px;
+      background: linear-gradient(135deg, var(--rojo-brillante) 0%, var(--rojo-navidad) 52%, var(--rojo-oscuro) 100%);
+      box-shadow:
+        0 14px 30px rgba(0, 0, 0, 0.48),
+        inset 0 6px 12px rgba(0, 0, 0, 0.25),
+        inset 0 -3px 8px rgba(255, 210, 170, 0.14);
+      overflow: hidden;
+      z-index: 2;
+    }
+
+    /* Sutil textura diagonal en el papel del regalo */
+    .regalo-base::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.03) 0px,
+        rgba(255, 255, 255, 0.03) 8px,
+        transparent 8px,
+        transparent 16px
+      );
+    }
+
+    /* Cinta vertical dorada */
+    .cinta-vertical {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 22%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--dorado-oscuro) 0%, var(--dorado-claro) 45%, var(--dorado) 75%, var(--dorado-oscuro) 100%);
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Cinta horizontal dorada */
+    .cinta-horizontal {
+      position: absolute;
+      top: 48%;
+      left: 0;
+      transform: translateY(-50%);
+      width: 100%;
+      height: 22%;
+      background: linear-gradient(180deg, var(--dorado-claro) 0%, var(--dorado) 55%, var(--dorado-oscuro) 100%);
+      opacity: 0.96;
+    }
+
+    /* Tapa del regalo con moño */
+    .regalo-tapa {
+      position: absolute;
+      top: 16%;
+      left: 50%;
+      width: 96%;
+      height: 24%;
+      transform: translateX(-50%);
+      z-index: 5;
+      transform-origin: left bottom;
+      will-change: transform, opacity;
+    }
+
+    .capa-regalo.abierto .regalo-tapa {
+      animation: saltar-tapa 1.05s cubic-bezier(0.22, 1.12, 0.36, 1) forwards;
+    }
+
+    .tapa-cuerpo {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #d73440 0%, var(--rojo-navidad) 65%, #79121a 100%);
+      box-shadow:
+        0 8px 16px rgba(0, 0, 0, 0.38),
+        inset 0 2px 4px rgba(255, 255, 255, 0.24);
+      overflow: hidden;
+    }
+
+    .tapa-cinta {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 21%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--dorado-oscuro) 0%, var(--dorado-claro) 45%, var(--dorado) 75%, var(--dorado-oscuro) 100%);
+    }
+
+    /* Moño dorado esculpido */
+    .mono {
+      position: absolute;
+      top: -28px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 84px;
+      height: 36px;
+      pointer-events: none;
+    }
+
+    .mono-lazo {
+      position: absolute;
+      bottom: 2px;
+      width: 40px;
+      height: 28px;
+      border-radius: 50% 50% 18% 50%;
+      background: linear-gradient(140deg, var(--dorado-claro) 0%, var(--dorado) 55%, var(--dorado-oscuro) 100%);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35), inset 0 2px 3px rgba(255, 255, 255, 0.45);
+    }
+
+    .mono-lazo.izq {
+      left: 4px;
+      transform: rotate(-18deg);
+    }
+
+    .mono-lazo.der {
+      right: 4px;
+      border-radius: 50% 50% 50% 18%;
+      transform: rotate(18deg);
+    }
+
+    .mono-nudo {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 18px;
+      height: 16px;
+      border-radius: 6px;
+      background: radial-gradient(circle at 35% 30%, var(--dorado-claro), var(--dorado-oscuro));
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Indicación parpadeante "TOCA EL REGALO" */
+    .indicacion-tocar {
+      margin-top: clamp(20px, 4vh, 32px);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(228, 190, 99, 0.55);
+      background: rgba(13, 29, 63, 0.72);
+      color: var(--dorado-claro);
+      font-size: clamp(0.95rem, 3.6vw, 1.08rem);
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      animation: parpadeo-suave 1.55s ease-in-out infinite;
+      transition: opacity 0.35s ease;
+    }
+
+    .capa-regalo.abierto .indicacion-tocar {
+      opacity: 0;
+      animation: none;
+    }
+
+    /* ==========================================================================
+       CARTA NAVIDEÑA (SUBE DESPUÉS DE ABRIR EL REGALO)
+       ========================================================================== */
+    .capa-carta {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(14px, 3.5vw, 28px);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .capa-carta.visible {
+      pointer-events: auto;
+      opacity: 1;
+    }
+
+    .carta {
+      position: relative;
+      width: 100%;
+      max-width: 470px;
+      max-height: calc(100dvh - 28px);
+      overflow-y: auto;
+      scrollbar-width: none;
+      /* Borde rojo y dorado multicapa */
+      padding: clamp(20px, 4.4vw, 34px) clamp(20px, 5vw, 34px);
+      border-radius: 22px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.85) 0%, transparent 60%),
+        linear-gradient(165deg, #fffdf7 0%, var(--crema-papel) 52%, var(--crema-borde) 100%);
+      border: 4px solid var(--rojo-navidad);
+      outline: 2.5px solid var(--dorado);
+      outline-offset: -10px;
+      box-shadow:
+        0 26px 65px rgba(0, 0, 0, 0.62),
+        0 0 0 2px rgba(228, 190, 99, 0.55),
+        0 0 40px rgba(228, 190, 99, 0.22),
+        inset 0 0 32px rgba(179, 135, 40, 0.14);
+      color: var(--texto-oscuro);
+      text-align: center;
+      transform: translateY(85px) scale(0.92);
+      opacity: 0;
+      transition:
+        transform 1.05s cubic-bezier(0.18, 1.05, 0.32, 1),
+        opacity 0.85s ease;
+      will-change: transform, opacity;
+    }
+
+    .carta::-webkit-scrollbar {
+      display: none;
+    }
+
+    .capa-carta.visible .carta {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    /* Esquinas ornamentales doradas y verdes */
+    .carta-esquina {
+      position: absolute;
+      width: 32px;
+      height: 32px;
+      pointer-events: none;
+      opacity: 0.9;
+    }
+
+    .carta-esquina.tl { top: 13px; left: 13px; }
+    .carta-esquina.tr { top: 13px; right: 13px; transform: scaleX(-1); }
+    .carta-esquina.bl { bottom: 13px; left: 13px; transform: scaleY(-1); }
+    .carta-esquina.br { bottom: 13px; right: 13px; transform: scale(-1); }
+
+    /* Ramita navideña superior */
+    .acebo-top {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4px;
+    }
+
+    /* ==========================================================================
+       PAPÁ NOEL EN SVG ANIMADO
+       ========================================================================== */
+    .santa-escena {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: clamp(2px, 1vh, 8px) auto clamp(8px, 1.8vh, 14px);
+    }
+
+    .santa-svg {
+      width: clamp(128px, 34vw, 162px);
+      height: auto;
+      overflow: visible;
+      filter: drop-shadow(0 8px 12px rgba(60, 25, 15, 0.18));
+    }
+
+    /* Animación 1: Papá Noel sube y baja suavemente */
+    #santa-cuerpo {
+      animation: santa-flotar 3s ease-in-out infinite;
+      transform-origin: 100px 115px;
+    }
+
+    /* Animación 2: Saluda con el brazo */
+    #santa-brazo-saludo {
+      animation: santa-saludar 1.45s ease-in-out infinite;
+      transform-origin: 136px 112px;
+    }
+
+    /* Animación 3: Parpadea */
+    .santa-ojo {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: santa-parpadear 3.8s ease-in-out infinite;
+    }
+
+    /* Animación 4: Se mueve el pompón del gorro */
+    #santa-gorro-punta {
+      animation: santa-pompon 1.8s ease-in-out infinite;
+      transform-origin: 112px 38px;
+    }
+
+    /* ==========================================================================
+       TEXTOS DE LA CARTA
+       ========================================================================== */
+    .carta-titulo {
+      font-size: clamp(1.85rem, 6.8vw, 2.55rem);
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--rojo-navidad);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 10px rgba(158, 27, 38, 0.12);
+      margin-bottom: clamp(10px, 2vh, 16px);
+      letter-spacing: 0.01em;
+    }
+
+    .carta-mensaje {
+      font-size: clamp(1.02rem, 3.8vw, 1.18rem);
+      line-height: 1.65;
+      color: #3a231c;
+      margin: 0 auto clamp(16px, 3vh, 24px);
+      max-width: 36ch;
+    }
+
+    .carta-divisor {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 0 auto clamp(14px, 2.4vh, 20px);
+      width: 72%;
+    }
+
+    .carta-divisor span.linea {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--dorado-oscuro), transparent);
+    }
+
+    /* Firma destacada */
+    .carta-firma {
+      display: inline-block;
+      padding: 10px 20px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(158, 27, 38, 0.09) 0%, rgba(228, 190, 99, 0.24) 100%);
+      border: 1.5px solid rgba(179, 135, 40, 0.55);
+      box-shadow: 0 4px 12px rgba(158, 27, 38, 0.08);
+      font-size: clamp(1.04rem, 4vw, 1.22rem);
+      font-weight: 700;
+      font-style: italic;
+      color: var(--rojo-oscuro);
+      letter-spacing: 0.02em;
+    }
+
+    .carta-pista-fuegos {
+      margin-top: 12px;
+      padding: 0 24px;
+      font-size: 0.78rem;
+      line-height: 1.35;
+      color: rgba(90, 58, 42, 0.68);
+      letter-spacing: 0.02em;
+    }
+
+    /* ==========================================================================
+       KEYFRAMES DE ANIMACIONES (60 FPS)
+       ========================================================================== */
+    @keyframes respirar-aura {
+      0%, 100% { transform: scale(0.95); opacity: 0.75; }
+      50% { transform: scale(1.08); opacity: 1; }
+    }
+
+    @keyframes sacudir-regalo {
+      0%, 62%, 100% { transform: rotate(0deg) translateY(0) scale(1); }
+      66% { transform: rotate(-4.5deg) translateY(-4px) scale(1.02); }
+      70% { transform: rotate(4.5deg) translateY(-6px) scale(1.03); }
+      74% { transform: rotate(-3.5deg) translateY(-3px) scale(1.02); }
+      78% { transform: rotate(3deg) translateY(-5px) scale(1.02); }
+      82% { transform: rotate(-1.5deg) translateY(-1px) scale(1); }
+      86% { transform: rotate(0deg) translateY(0) scale(1); }
+    }
+
+    @keyframes saltar-tapa {
+      0% {
+        transform: translateX(-50%) translateY(0) rotate(0deg);
+        opacity: 1;
+      }
+      35% {
+        transform: translateX(-62%) translateY(-86px) rotate(-22deg) scale(1.04);
+        opacity: 1;
+      }
+      100% {
+        transform: translateX(-82%) translateY(-145px) rotate(-42deg) scale(0.9);
+        opacity: 0;
+      }
+    }
+
+    @keyframes destello-abrir {
+      0% {
+        transform: translateX(-50%) scale(0.2);
+        opacity: 0;
+      }
+      30% {
+        transform: translateX(-50%) scale(1.45);
+        opacity: 0.95;
+      }
+      100% {
+        transform: translateX(-50%) scale(2.3);
+        opacity: 0;
+      }
+    }
+
+    @keyframes parpadeo-suave {
+      0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), 0 0 18px rgba(228, 190, 99, 0.32);
+      }
+      50% {
+        opacity: 0.62;
+        transform: scale(0.97);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25), 0 0 8px rgba(228, 190, 99, 0.12);
+      }
+    }
+
+    @keyframes santa-flotar {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes santa-saludar {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-22deg); }
+      50% { transform: rotate(10deg); }
+      75% { transform: rotate(-18deg); }
+    }
+
+    @keyframes santa-parpadear {
+      0%, 88%, 94%, 100% { transform: scaleY(1); }
+      91% { transform: scaleY(0.1); }
+    }
+
+    @keyframes santa-pompon {
+      0%, 100% { transform: rotate(-5deg); }
+      50% { transform: rotate(11deg); }
+    }
+
+    /* Ajustes finos para pantallas muy bajitas (ej. celular horizontal) */
+    @media (max-height: 540px) {
+      .santa-svg { width: 96px; }
+      .carta { padding: 16px 20px; }
+      .carta-titulo { font-size: 1.55rem; margin-bottom: 6px; }
+      .carta-mensaje { font-size: 0.94rem; line-height: 1.45; margin-bottom: 10px; }
+      .carta-divisor { margin-bottom: 10px; }
+      .carta-firma { font-size: 0.98rem; padding: 7px 16px; }
+      .textos-inicio { margin-bottom: 10px; }
+      .caja-regalo-wrap { width: 120px; height: 124px; }
+      .indicacion-tocar { margin-top: 10px; padding: 8px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="escenario" id="escenario">
+    <!-- Luna cálida de fondo -->
+    <div class="luna" aria-hidden="true"></div>
+
+    <!-- Canvas para estrellas y fuegos artificiales (detrás de la carta) -->
+    <canvas id="canvas-cielo" aria-hidden="true"></canvas>
+
+    <!-- Silueta invernal de colinas y pinos navideños -->
+    <svg class="paisaje-fondo" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,155 C240,105 460,185 740,145 C1010,108 1240,170 1440,130 L1440,220 L0,220 Z" fill="#09152f" opacity="0.92" />
+      <path d="M0,185 C320,145 580,205 920,175 C1180,152 1340,188 1440,174 L1440,220 L0,220 Z" fill="#0d223f" />
+      <!-- Pinos estilizados -->
+      <g fill="#0c262b">
+        <polygon points="95,180 120,108 145,180" />
+        <polygon points="128,184 148,125 168,184" />
+        <polygon points="230,178 248,132 266,178" />
+        <polygon points="1180,182 1202,118 1224,182" />
+        <polygon points="1220,185 1246,102 1272,185" />
+        <polygon points="1315,178 1335,128 1355,178" />
+      </g>
+    </svg>
+
+    <!-- Botón de silencio en la esquina superior derecha -->
+    <button
+      type="button"
+      id="btn-silencio"
+      class="btn-silencio"
+      aria-label="Silenciar música y efectos"
+      title="Silenciar o activar sonido"
+    >
+      <!-- Icono sonido activo -->
+      <svg id="icono-sonido-on" viewBox="0 0 24 24">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+      <!-- Icono silenciado -->
+      <svg id="icono-sonido-off" viewBox="0 0 24 24" style="display: none;">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
+    </button>
+
+    <!-- ========================================================================
+         PANTALLA INICIAL: MENSAJE DE BIENVENIDA Y REGALO
+         ======================================================================== -->
+    <section class="capa-regalo" id="capa-regalo" aria-label="Regalo de Navidad">
+      <div class="textos-inicio">
+        <h1 class="titulo-inicio">Tienes un regalo</h1>
+        <p class="subtitulo-inicio">¿Qué habrá aquí?</p>
+      </div>
+
+      <button type="button" class="btn-regalo" id="btn-regalo" aria-label="Toca el regalo para abrirlo">
+        <span class="regalo-aura" aria-hidden="true"></span>
+
+        <div class="caja-regalo-wrap" aria-hidden="true">
+          <div class="luz-interior"></div>
+
+          <!-- Tapa y moño -->
+          <div class="regalo-tapa">
+            <div class="mono">
+              <span class="mono-lazo izq"></span>
+              <span class="mono-lazo der"></span>
+              <span class="mono-nudo"></span>
+            </div>
+            <div class="tapa-cuerpo">
+              <span class="tapa-cinta"></span>
+            </div>
+          </div>
+
+          <!-- Base de la caja -->
+          <div class="regalo-base">
+            <span class="cinta-horizontal"></span>
+            <span class="cinta-vertical"></span>
+          </div>
+        </div>
+
+        <span class="regalo-sombra" aria-hidden="true"></span>
+        <span class="indicacion-tocar">TOCA EL REGALO</span>
+      </button>
+    </section>
+
+    <!-- ========================================================================
+         CARTA NAVIDEÑA CON PAPÁ NOEL EN SVG
+         ======================================================================== -->
+    <section class="capa-carta" id="capa-carta" aria-label="Carta navideña" aria-hidden="true">
+      <article class="carta">
+        <!-- Adornos en las 4 esquinas -->
+        <svg class="carta-esquina tl" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M4,34 C4,14 14,4 34,4" fill="none" stroke="#b38728" stroke-width="2" />
+          <circle cx="8" cy="8" r="3" fill="#195434" />
+          <circle cx="15" cy="7" r="2.2" fill="#9e1b26" />
+          <circle cx="7" cy="15" r="2.2" fill="#9e1b26" />
+        </svg>
+        <svg class="carta-esquina tr" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M4,34 C4,14 14,4 34,4" fill="none" stroke="#b38728" stroke-width="2" />
+          <circle cx="8" cy="8" r="3" fill="#195434" />
+          <circle cx="15" cy="7" r="2.2" fill="#9e1b26" />
+          <circle cx="7" cy="15" r="2.2" fill="#9e1b26" />
+        </svg>
+        <svg class="carta-esquina bl" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M4,34 C4,14 14,4 34,4" fill="none" stroke="#b38728" stroke-width="2" />
+          <circle cx="8" cy="8" r="3" fill="#195434" />
+          <circle cx="15" cy="7" r="2.2" fill="#9e1b26" />
+          <circle cx="7" cy="15" r="2.2" fill="#9e1b26" />
+        </svg>
+        <svg class="carta-esquina br" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M4,34 C4,14 14,4 34,4" fill="none" stroke="#b38728" stroke-width="2" />
+          <circle cx="8" cy="8" r="3" fill="#195434" />
+          <circle cx="15" cy="7" r="2.2" fill="#9e1b26" />
+          <circle cx="7" cy="15" r="2.2" fill="#9e1b26" />
+        </svg>
+
+        <!-- Hojitas de muérdago decorativas -->
+        <div class="acebo-top" aria-hidden="true">
+          <svg width="56" height="22" viewBox="0 0 56 22">
+            <path d="M28,14 C20,4 10,6 4,13 C12,18 21,18 28,14 Z" fill="#195434" />
+            <path d="M28,14 C36,4 46,6 52,13 C44,18 35,18 28,14 Z" fill="#27794c" />
+            <circle cx="25" cy="14" r="3.2" fill="#c92a35" />
+            <circle cx="31" cy="14" r="3.2" fill="#c92a35" />
+            <circle cx="28" cy="10" r="3.3" fill="#9e1b26" />
+          </svg>
+        </div>
+
+        <!-- Papá Noel dibujado en SVG animado -->
+        <div class="santa-escena">
+          <svg class="santa-svg" viewBox="0 0 200 185" role="img" aria-label="Papá Noel animado saludando">
+            <defs>
+              <linearGradient id="rojoTraje" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#d6323e" />
+                <stop offset="100%" stop-color="#941620" />
+              </linearGradient>
+              <linearGradient id="doradoHebilla" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#faeaad" />
+                <stop offset="100%" stop-color="#b38728" />
+              </linearGradient>
+            </defs>
+
+            <!-- Sombra en la base -->
+            <ellipse cx="100" cy="173" rx="52" ry="7" fill="rgba(120, 75, 45, 0.16)" />
+
+            <!-- Grupo principal que sube y baja suavemente -->
+            <g id="santa-cuerpo">
+              <!-- Brazo izquierdo en reposo -->
+              <g>
+                <path d="M64,112 C46,118 40,134 45,146" fill="none" stroke="url(#rojoTraje)" stroke-width="18" stroke-linecap="round" />
+                <circle cx="45" cy="147" r="9.5" fill="#fffaf3" stroke="#eadcc5" stroke-width="1" />
+                <circle cx="44" cy="152" r="8.5" fill="#195434" />
+              </g>
+
+              <!-- Brazo derecho que saluda -->
+              <g id="santa-brazo-saludo">
+                <path d="M136,112 C156,108 171,94 174,77" fill="none" stroke="url(#rojoTraje)" stroke-width="18" stroke-linecap="round" />
+                <!-- Puño blanco -->
+                <circle cx="174" cy="79" r="9.5" fill="#fffaf3" stroke="#eadcc5" stroke-width="1" />
+                <!-- Guante verde navideño -->
+                <ellipse cx="176" cy="67" rx="9" ry="10.5" fill="#195434" />
+                <ellipse cx="167" cy="68" rx="4.5" ry="3.5" transform="rotate(-25 167 68)" fill="#195434" />
+              </g>
+
+              <!-- Cuerpo / abrigo rojo -->
+              <path d="M56,162 C56,120 72,98 100,98 C128,98 144,120 144,162 Z" fill="url(#rojoTraje)" />
+              <!-- Franja vertical blanca del abrigo -->
+              <rect x="94" y="106" width="12" height="56" rx="6" fill="#fffaf3" />
+              <!-- Borde inferior blanco del abrigo -->
+              <rect x="52" y="156" width="96" height="12" rx="6" fill="#fffaf3" stroke="#eadcc5" stroke-width="1" />
+
+              <!-- Cinturón negro y hebilla dorada -->
+              <path d="M57,138 Q100,145 143,138 L144,148 Q100,155 56,148 Z" fill="#231917" />
+              <rect x="88" y="135" width="24" height="18" rx="4" fill="none" stroke="url(#doradoHebilla)" stroke-width="4" />
+
+              <!-- Cabeza y rostro -->
+              <circle cx="100" cy="74" r="30" fill="#ffd8bd" />
+              <!-- Orejas -->
+              <circle cx="69" cy="75" r="6" fill="#f7c4a5" />
+              <circle cx="131" cy="75" r="6" fill="#f7c4a5" />
+
+              <!-- Mejillas sonrosadas -->
+              <ellipse cx="81" cy="80" rx="6" ry="3.8" fill="#f39c96" opacity="0.7" />
+              <ellipse cx="119" cy="80" rx="6" ry="3.8" fill="#f39c96" opacity="0.7" />
+
+              <!-- Ojos que parpadean -->
+              <g id="santa-ojos">
+                <ellipse class="santa-ojo" cx="87" cy="68" rx="3.4" ry="4.1" fill="#2b1b17" />
+                <ellipse class="santa-ojo" cx="113" cy="68" rx="3.4" ry="4.1" fill="#2b1b17" />
+                <circle class="santa-ojo" cx="88.2" cy="66.6" r="1.2" fill="#ffffff" />
+                <circle class="santa-ojo" cx="114.2" cy="66.6" r="1.2" fill="#ffffff" />
+              </g>
+
+              <!-- Cejas esponjosas -->
+              <path d="M80,60 Q87,56 93,60" fill="none" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round" />
+              <path d="M107,60 Q113,56 120,60" fill="none" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round" />
+
+              <!-- Barba frondosa -->
+              <path d="M68,78 C64,104 80,126 100,127 C120,126 136,104 132,78 C126,88 114,91 100,91 C86,91 74,88 68,78 Z" fill="#ffffff" stroke="#ede1cd" stroke-width="1.2" />
+              <!-- Sonrisa cálida -->
+              <path d="M92,89 Q100,96 108,89" fill="none" stroke="#a64343" stroke-width="2.4" stroke-linecap="round" />
+              <!-- Bigote -->
+              <path d="M100,80 C93,76 80,79 77,87 C85,89 94,87 100,82 Z" fill="#fffdf9" stroke="#eadcc5" stroke-width="0.9" />
+              <path d="M100,80 C107,76 120,79 123,87 C115,89 106,87 100,82 Z" fill="#fffdf9" stroke="#eadcc5" stroke-width="0.9" />
+              <!-- Nariz redondita -->
+              <ellipse cx="100" cy="76" rx="5.6" ry="4.4" fill="#e9776d" />
+
+              <!-- Punta del gorro y pompón que se mueven -->
+              <g id="santa-gorro-punta">
+                <path d="M105,29 C126,18 143,26 144,44 C133,40 123,40 110,44 Z" fill="url(#rojoTraje)" />
+                <circle cx="144" cy="45" r="9" fill="#ffffff" stroke="#eadcc5" stroke-width="1" />
+              </g>
+
+              <!-- Base del gorro de Papá Noel -->
+              <path d="M69,56 C72,28 92,20 112,28 C122,32 128,42 131,56 Z" fill="url(#rojoTraje)" />
+              <!-- Borde blanco del gorro -->
+              <rect x="65" y="49" width="70" height="14" rx="7" fill="#ffffff" stroke="#eadcc5" stroke-width="1" />
+              <!-- Detalle dorado/verde en el gorro -->
+              <circle cx="122" cy="55" r="3" fill="#195434" />
+              <circle cx="125" cy="52" r="2.2" fill="#c92a35" />
+            </g>
+          </svg>
+        </div>
+
+        <!-- ==================================================================
+             AQUÍ PUEDES CAMBIAR EL TÍTULO Y EL MENSAJE DE NAVIDAD
+             ================================================================== -->
+        <h2 class="carta-titulo">¡Feliz Navidad!</h2>
+
+        <p class="carta-mensaje">
+          Que esta Navidad llene tu hogar de paz, amor y alegría, y que el nuevo año venga cargado de salud y bendiciones.
+        </p>
+
+        <div class="carta-divisor" aria-hidden="true">
+          <span class="linea"></span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="#b38728">
+            <polygon points="12,2 14.9,8.6 22,9.3 16.6,14 18.2,21 12,17.3 5.8,21 7.4,14 2,9.3 9.1,8.6" />
+          </svg>
+          <span class="linea"></span>
+        </div>
+
+        <!-- ==================================================================
+             AQUÍ PUEDES CAMBIAR EL NOMBRE DE QUIEN FIRMA LA CARTA
+             ================================================================== -->
+        <p class="carta-firma">Les desea Felipe Moreno y familia</p>
+
+        <p class="carta-pista-fuegos">Toca el cielo nocturno para lanzar más fuegos artificiales</p>
+      </article>
+    </section>
+
+    <!-- Lienzo superior para nieve continua (por delante sin tapar la lectura) -->
+    <canvas id="canvas-nieve" aria-hidden="true"></canvas>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ========================================================================
+         REFERENCIAS AL DOM Y ESTADO GLOBAL
+         ======================================================================== */
+      const escenario = document.getElementById("escenario");
+      const canvasCielo = document.getElementById("canvas-cielo");
+      const ctxCielo = canvasCielo.getContext("2d");
+      const canvasNieve = document.getElementById("canvas-nieve");
+      const ctxNieve = canvasNieve.getContext("2d");
+
+      const capaRegalo = document.getElementById("capa-regalo");
+      const btnRegalo = document.getElementById("btn-regalo");
+      const capaCarta = document.getElementById("capa-carta");
+      const btnSilencio = document.getElementById("btn-silencio");
+      const iconoSonidoOn = document.getElementById("icono-sonido-on");
+      const iconoSonidoOff = document.getElementById("icono-sonido-off");
+
+      let ancho = 0;
+      let alto = 0;
+      let dpr = 1;
+      let regaloAbierto = false;
+      let fuegosActivos = false;
+      let silenciado = false;
+
+      /* ========================================================================
+         MOTOR DE AUDIO CON WEB AUDIO API (VILLANCICO "JINGLE BELLS" + FUEGOS)
+         ======================================================================== */
+      let audioCtx = null;
+      let masterGain = null;
+      let musicTimer = null;
+      let ruidoBuffer = null;
+
+      // Frecuencias musicales en Hz (Do mayor)
+      const NOTAS = {
+        C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+        C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00
+      };
+
+      // Partitura de "Jingle Bells" (dominio público): [nota, duraciónEnPulsos, bajoOpcional]
+      // Empezamos por el estribillo para reconocimiento inmediato y luego la estrofa.
+      const MELODIA_JINGLE_BELLS = [
+        // --- Estribillo (16 compases) ---
+        ["E5", 1, "C4"], ["E5", 1, null], ["E5", 2, "G4"],
+        ["E5", 1, "C4"], ["E5", 1, null], ["E5", 2, "G4"],
+        ["E5", 1, "C4"], ["G5", 1, null], ["C5", 1.5, "E4"], ["D5", 0.5, null],
+        ["E5", 4, "C4"],
+
+        ["F5", 1, "F4"], ["F5", 1, null], ["F5", 1.5, "C4"], ["F5", 0.5, null],
+        ["F5", 1, "C4"], ["E5", 1, null], ["E5", 1, "G4"], ["E5", 0.5, null], ["E5", 0.5, null],
+        ["E5", 1, "D4"], ["D5", 1, null], ["D5", 1, "G4"], ["E5", 1, null],
+        ["D5", 2, "G4"], ["G5", 2, "B4"],
+
+        ["E5", 1, "C4"], ["E5", 1, null], ["E5", 2, "G4"],
+        ["E5", 1, "C4"], ["E5", 1, null], ["E5", 2, "G4"],
+        ["E5", 1, "C4"], ["G5", 1, null], ["C5", 1.5, "E4"], ["D5", 0.5, null],
+        ["E5", 4, "C4"],
+
+        ["F5", 1, "F4"], ["F5", 1, null], ["F5", 1.5, "C4"], ["F5", 0.5, null],
+        ["F5", 1, "C4"], ["E5", 1, null], ["E5", 1, "G4"], ["E5", 0.5, null], ["E5", 0.5, null],
+        ["G5", 1, "G4"], ["G5", 1, null], ["F5", 1, "D4"], ["D5", 1, null],
+        ["C5", 4, "C4"],
+
+        // --- Estrofa: Dashing through the snow (16 compases) ---
+        ["G4", 1, "C4"], ["E5", 1, null], ["D5", 1, "G4"], ["C5", 1, null],
+        ["G4", 3, "C4"], ["G4", 0.5, null], ["G4", 0.5, null],
+        ["G4", 1, "C4"], ["E5", 1, null], ["D5", 1, "G4"], ["C5", 1, null],
+        ["A4", 4, "F4"],
+
+        ["A4", 1, "F4"], ["F5", 1, null], ["E5", 1, "D4"], ["D5", 1, null],
+        ["B4", 4, "G4"],
+        ["G5", 1, "G4"], ["G5", 1, null], ["F5", 1, "B4"], ["D5", 1, null],
+        ["E5", 4, "C4"],
+
+        ["G4", 1, "C4"], ["E5", 1, null], ["D5", 1, "G4"], ["C5", 1, null],
+        ["G4", 4, "C4"],
+        ["G4", 1, "C4"], ["E5", 1, null], ["D5", 1, "G4"], ["C5", 1, null],
+        ["A4", 3, "F4"], ["A4", 1, null],
+
+        ["A4", 1, "F4"], ["F5", 1, null], ["E5", 1, "D4"], ["D5", 1, null],
+        ["G5", 1, "G4"], ["G5", 1, null], ["G5", 1, "G4"], ["G5", 1, null],
+        ["A5", 1, "F4"], ["G5", 1, null], ["F5", 1, "G4"], ["D5", 1, null],
+        ["C5", 4, "C4"]
+      ];
+
+      const DURACION_PULSO = 0.42; // ~142 BPM, alegre y cálido
+      let indiceNota = 0;
+      let proximoTiempoNota = 0;
+
+      function inicializarAudio() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = silenciado ? 0 : 0.72;
+          masterGain.connect(audioCtx.destination);
+
+          // Preparamos un buffer de ruido blanco para el sonido suave de los fuegos artificiales
+          const longitudBuffer = Math.floor(audioCtx.sampleRate * 0.65);
+          ruidoBuffer = audioCtx.createBuffer(1, longitudBuffer, audioCtx.sampleRate);
+          const datos = ruidoBuffer.getChannelData(0);
+          for (let i = 0; i < longitudBuffer; i++) {
+            datos[i] = Math.random() * 2 - 1;
+          }
+        }
+
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+      }
+
+      // Sintetiza una nota con timbre dulce de campanita navideña / celesta
+      function tocarCampanita(freq, tiempo, duracion, volumen = 0.18) {
+        if (!audioCtx || !masterGain) return;
+
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const oscBrillo = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+        const envBrillo = audioCtx.createGain();
+
+        osc1.type = "sine";
+        osc1.frequency.setValueAtTime(freq, tiempo);
+
+        // Armónico de octava para redondez
+        osc2.type = "triangle";
+        osc2.frequency.setValueAtTime(freq * 2, tiempo);
+
+        // Parcial metálico suave al ataque para efecto campanita
+        oscBrillo.type = "sine";
+        oscBrillo.frequency.setValueAtTime(freq * 3.01, tiempo);
+
+        const decay = Math.max(0.38, duracion * 1.15);
+
+        env.gain.setValueAtTime(0.0001, tiempo);
+        env.gain.linearRampToValueAtTime(volumen, tiempo + 0.012);
+        env.gain.exponentialRampToValueAtTime(0.0008, tiempo + decay);
+
+        envBrillo.gain.setValueAtTime(0.0001, tiempo);
+        envBrillo.gain.linearRampToValueAtTime(volumen * 0.28, tiempo + 0.006);
+        envBrillo.gain.exponentialRampToValueAtTime(0.0005, tiempo + 0.14);
+
+        const gainOctava = audioCtx.createGain();
+        gainOctava.gain.value = 0.18;
+
+        osc1.connect(env);
+        osc2.connect(gainOctava);
+        gainOctava.connect(env);
+        oscBrillo.connect(envBrillo);
+
+        env.connect(masterGain);
+        envBrillo.connect(masterGain);
+
+        osc1.start(tiempo);
+        osc2.start(tiempo);
+        oscBrillo.start(tiempo);
+
+        osc1.stop(tiempo + decay + 0.05);
+        osc2.stop(tiempo + decay + 0.05);
+        oscBrillo.stop(tiempo + 0.18);
+      }
+
+      // Arranca la secuencia en loop del villancico
+      function iniciarVillancico() {
+        if (!audioCtx || musicTimer) return;
+        indiceNota = 0;
+        proximoTiempoNota = audioCtx.currentTime + 0.08;
+
+        musicTimer = setInterval(() => {
+          if (!audioCtx || audioCtx.state !== "running") return;
+          while (proximoTiempoNota < audioCtx.currentTime + 0.25) {
+            const [nota, pulsos, bajo] = MELODIA_JINGLE_BELLS[indiceNota];
+            const durSeg = pulsos * DURACION_PULSO;
+
+            if (nota && NOTAS[nota]) {
+              tocarCampanita(NOTAS[nota], proximoTiempoNota, durSeg, 0.19);
+            }
+            if (bajo && NOTAS[bajo]) {
+              tocarCampanita(NOTAS[bajo], proximoTiempoNota, durSeg * 1.3, 0.075);
+            }
+
+            proximoTiempoNota += durSeg;
+            indiceNota = (indiceNota + 1) % MELODIA_JINGLE_BELLS.length;
+          }
+        }, 50);
+      }
+
+      // Sonido suave y cálido de explosión en cada fuego artificial
+      function reproducirExplosionSuave() {
+        if (!audioCtx || !masterGain || !ruidoBuffer || silenciado || audioCtx.state !== "running") return;
+
+        const ahora = audioCtx.currentTime;
+
+        // 1. Soplo suave de pólvora filtrada
+        const fuente = audioCtx.createBufferSource();
+        fuente.buffer = ruidoBuffer;
+
+        const filtro = audioCtx.createBiquadFilter();
+        filtro.type = "lowpass";
+        filtro.frequency.setValueAtTime(720, ahora);
+        filtro.frequency.exponentialRampToValueAtTime(140, ahora + 0.42);
+
+        const gainRuido = audioCtx.createGain();
+        gainRuido.gain.setValueAtTime(0.001, ahora);
+        gainRuido.gain.linearRampToValueAtTime(0.095, ahora + 0.02);
+        gainRuido.gain.exponentialRampToValueAtTime(0.001, ahora + 0.48);
+
+        fuente.connect(filtro);
+        filtro.connect(gainRuido);
+        gainRuido.connect(masterGain);
+
+        fuente.start(ahora);
+        fuente.stop(ahora + 0.5);
+
+        // 2. Pulso grave suave
+        const oscSub = audioCtx.createOscillator();
+        const gainSub = audioCtx.createGain();
+        oscSub.type = "sine";
+        oscSub.frequency.setValueAtTime(115, ahora);
+        oscSub.frequency.exponentialRampToValueAtTime(42, ahora + 0.2);
+
+        gainSub.gain.setValueAtTime(0.001, ahora);
+        gainSub.gain.linearRampToValueAtTime(0.08, ahora + 0.015);
+        gainSub.gain.exponentialRampToValueAtTime(0.001, ahora + 0.22);
+
+        oscSub.connect(gainSub);
+        gainSub.connect(masterGain);
+
+        oscSub.start(ahora);
+        oscSub.stop(ahora + 0.24);
+      }
+
+      // Alternar silencio
+      btnSilencio.addEventListener("click", (e) => {
+        e.stopPropagation();
+        silenciado = !silenciado;
+        btnSilencio.classList.toggle("silenciado", silenciado);
+        iconoSonidoOn.style.display = silenciado ? "none" : "block";
+        iconoSonidoOff.style.display = silenciado ? "block" : "none";
+        btnSilencio.setAttribute("aria-label", silenciado ? "Activar sonido" : "Silenciar sonido");
+
+        if (audioCtx && masterGain) {
+          masterGain.gain.setTargetAtTime(silenciado ? 0 : 0.72, audioCtx.currentTime, 0.04);
+        }
+      });
+
+      /* ========================================================================
+         SISTEMA DE ESTRELLAS, NIEVE CONTINUA Y FUEGOS ARTIFICIALES (60 FPS)
+         ======================================================================== */
+      const estrellas = [];
+      const coposNieve = [];
+      const cohetes = [];
+      const particulas = [];
+
+      const PALETA_FUEGOS = [
+        "#ffd972", // Dorado cálido
+        "#ff5964", // Rojo festivo
+        "#5ce699", // Verde esmeralda
+        "#78c8ff", // Azul hielo
+        "#ff94d6", // Rosa brillante
+        "#fff2c6"  // Blanco champán
+      ];
+
+      function crearEstrellas() {
+        estrellas.length = 0;
+        const cantidad = Math.min(85, Math.floor((ancho * alto) / 11000));
+        for (let i = 0; i < cantidad; i++) {
+          estrellas.push({
+            x: Math.random() * ancho,
+            y: Math.random() * (alto * 0.78),
+            r: 0.6 + Math.random() * 1.4,
+            fase: Math.random() * Math.PI * 2,
+            vel: 0.8 + Math.random() * 1.8
+          });
+        }
+      }
+
+      function crearCopos() {
+        coposNieve.length = 0;
+        const cantidad = Math.min(115, Math.max(48, Math.floor(ancho / 6)));
+        for (let i = 0; i < cantidad; i++) {
+          coposNieve.push(nuevoCopo(true));
+        }
+      }
+
+      function nuevoCopo(posicionInicial = false) {
+        const profundidad = 0.35 + Math.random() * 0.65;
+        return {
+          x: Math.random() * ancho,
+          y: posicionInicial ? Math.random() * alto : -10,
+          r: 1.1 + profundidad * 2.5,
+          vy: 24 + profundidad * 44,
+          vx: (Math.random() - 0.5) * 14,
+          oscilacion: Math.random() * Math.PI * 2,
+          alpha: 0.25 + profundidad * 0.55
+        };
+      }
+
+      function redimensionar() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        ancho = window.innerWidth;
+        alto = window.innerHeight;
+
+        [canvasCielo, canvasNieve].forEach((canvas) => {
+          canvas.width = Math.floor(ancho * dpr);
+          canvas.height = Math.floor(alto * dpr);
+        });
+
+        ctxCielo.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctxNieve.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        crearEstrellas();
+        crearCopos();
+      }
+
+      // Lanza un cohete hacia el cielo (o directamente una explosión en x, y)
+      function lanzarCohete(destinoX = null, destinoY = null) {
+        const xObjetivo = destinoX ?? (ancho * (0.14 + Math.random() * 0.72));
+        const yObjetivo = destinoY ?? (alto * (0.12 + Math.random() * 0.36));
+        const xInicio = xObjetivo + (Math.random() - 0.5) * 70;
+        const yInicio = alto + 10;
+
+        const color = PALETA_FUEGOS[Math.floor(Math.random() * PALETA_FUEGOS.length)];
+        const colorSecundario = PALETA_FUEGOS[Math.floor(Math.random() * PALETA_FUEGOS.length)];
+
+        cohetes.push({
+          x: xInicio,
+          y: yInicio,
+          tx: xObjetivo,
+          ty: yObjetivo,
+          vx: (xObjetivo - xInicio) * 1.45,
+          vy: -Math.sqrt(2 * 320 * (yInicio - yObjetivo)) - 40,
+          color,
+          colorSecundario,
+          estela: []
+        });
+      }
+
+      function explotarFuego(x, y, color1, color2) {
+        reproducirExplosionSuave();
+        const cantidad = ancho < 500 ? 44 : 62;
+
+        for (let i = 0; i < cantidad; i++) {
+          const angulo = (Math.PI * 2 * i) / cantidad + (Math.random() - 0.5) * 0.2;
+          const rapidez = 65 + Math.random() * (ancho < 500 ? 135 : 195);
+          particulas.push({
+            x,
+            y,
+            vx: Math.cos(angulo) * rapidez,
+            vy: Math.sin(angulo) * rapidez,
+            color: i % 3 === 0 ? color2 : color1,
+            vida: 0,
+            vidaMax: 1.05 + Math.random() * 0.65,
+            tam: 1.8 + Math.random() * 1.9,
+            estela: []
+          });
+        }
+      }
+
+      // Temporizador automático de fuegos artificiales mientras se lee la carta
+      let proximoFuego = 0;
+      let ultimoTiempo = performance.now();
+
+      function animarEscena(ahora) {
+        const dt = Math.min(0.05, (ahora - ultimoTiempo) / 1000);
+        ultimoTiempo = ahora;
+
+        /* --- 1. DIBUJAR CIELO, ESTRELLAS Y FUEGOS ARTIFICIALES --- */
+        ctxCielo.clearRect(0, 0, ancho, alto);
+
+        // Estrellas parpadeando suavemente
+        for (let i = 0; i < estrellas.length; i++) {
+          const e = estrellas[i];
+          const alfa = 0.28 + 0.62 * (0.5 + 0.5 * Math.sin(ahora * 0.0015 * e.vel + e.fase));
+          ctxCielo.fillStyle = `rgba(255, 248, 224, ${alfa.toFixed(2)})`;
+          ctxCielo.beginPath();
+          ctxCielo.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+          ctxCielo.fill();
+        }
+
+        // Lanzamiento periódico de fuegos cuando están activos
+        if (fuegosActivos && ahora >= proximoFuego) {
+          lanzarCohete();
+          if (Math.random() < 0.35) {
+            setTimeout(() => fuegosActivos && lanzarCohete(), 220);
+          }
+          proximoFuego = ahora + 750 + Math.random() * 1100;
+        }
+
+        // Actualizar y dibujar cohetes ascendiendo con estela
+        for (let i = cohetes.length - 1; i >= 0; i--) {
+          const c = cohetes[i];
+          c.estela.push({ x: c.x, y: c.y });
+          if (c.estela.length > 7) c.estela.shift();
+
+          c.vy += 320 * dt; // gravedad
+          c.x += c.vx * dt;
+          c.y += c.vy * dt;
+
+          // Estela luminosa
+          for (let j = 0; j < c.estela.length; j++) {
+            const p = c.estela[j];
+            const opacidad = (j + 1) / c.estela.length * 0.65;
+            ctxCielo.fillStyle = c.color;
+            ctxCielo.globalAlpha = opacidad;
+            ctxCielo.beginPath();
+            ctxCielo.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
+            ctxCielo.fill();
+          }
+          ctxCielo.globalAlpha = 1;
+
+          // Explota al llegar a la altura objetivo o cuando empieza a frenar
+          if (c.vy >= -25 || c.y <= c.ty) {
+            explotarFuego(c.x, c.y, c.color, c.colorSecundario);
+            cohetes.splice(i, 1);
+          }
+        }
+
+        // Actualizar y dibujar partículas con estelas y gravedad
+        ctxCielo.save();
+        ctxCielo.globalCompositeOperation = "lighter";
+
+        for (let i = particulas.length - 1; i >= 0; i--) {
+          const p = particulas[i];
+          p.vida += dt;
+          if (p.vida >= p.vidaMax) {
+            particulas.splice(i, 1);
+            continue;
+          }
+
+          p.estela.push({ x: p.x, y: p.y });
+          if (p.estela.length > 6) p.estela.shift();
+
+          // Fricción del aire + gravedad realista
+          const drag = Math.pow(0.28, dt);
+          p.vx *= drag;
+          p.vy = p.vy * drag + 115 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+
+          const progreso = p.vida / p.vidaMax;
+          const opacidad = Math.max(0, 1 - progreso * progreso);
+
+          // Dibujar estela suave
+          if (p.estela.length > 1) {
+            ctxCielo.strokeStyle = p.color;
+            ctxCielo.lineWidth = p.tam * (1 - progreso * 0.5);
+            ctxCielo.lineCap = "round";
+            ctxCielo.globalAlpha = opacidad * 0.55;
+            ctxCielo.beginPath();
+            ctxCielo.moveTo(p.estela[0].x, p.estela[0].y);
+            for (let k = 1; k < p.estela.length; k++) {
+              ctxCielo.lineTo(p.estela[k].x, p.estela[k].y);
+            }
+            ctxCielo.lineTo(p.x, p.y);
+            ctxCielo.stroke();
+          }
+
+          // Chispa principal
+          ctxCielo.fillStyle = p.color;
+          ctxCielo.globalAlpha = opacidad;
+          ctxCielo.beginPath();
+          ctxCielo.arc(p.x, p.y, p.tam * (1 - progreso * 0.35), 0, Math.PI * 2);
+          ctxCielo.fill();
+        }
+        ctxCielo.restore();
+
+        /* --- 2. DIBUJAR NIEVE CONTINUA (NUNCA SE DETIENE) --- */
+        ctxNieve.clearRect(0, 0, ancho, alto);
+        for (let i = 0; i < coposNieve.length; i++) {
+          const copo = coposNieve[i];
+          copo.oscilacion += dt * 1.4;
+          copo.x += (copo.vx + Math.sin(copo.oscilacion) * 14) * dt;
+          copo.y += copo.vy * dt;
+
+          if (copo.y > alto + 10) {
+            coposNieve[i] = nuevoCopo(false);
+          } else if (copo.x < -10) {
+            copo.x = ancho + 8;
+          } else if (copo.x > ancho + 10) {
+            copo.x = -8;
+          }
+
+          ctxNieve.fillStyle = `rgba(255, 255, 255, ${copo.alpha.toFixed(2)})`;
+          ctxNieve.beginPath();
+          ctxNieve.arc(copo.x, copo.y, copo.r, 0, Math.PI * 2);
+          ctxNieve.fill();
+        }
+
+        requestAnimationFrame(animarEscena);
+      }
+
+      /* ========================================================================
+         FLUJO PRINCIPAL AL TOCAR EL REGALO
+         ======================================================================== */
+      function abrirRegalo() {
+        if (regaloAbierto) return;
+        regaloAbierto = true;
+
+        // 1. Iniciar audio tras interacción del usuario
+        inicializarAudio();
+        iniciarVillancico();
+
+        // 2. Vibración en dispositivos móviles compatibles
+        if (typeof navigator.vibrate === "function") {
+          navigator.vibrate([45, 35, 90, 35, 130]);
+        }
+
+        // 3. Animación de tapa saltando y destello del regalo
+        capaRegalo.classList.add("abierto");
+
+        // 4. Ráfaga inicial de fuegos artificiales
+        fuegosActivos = true;
+        proximoFuego = performance.now() + 900;
+
+        explotarFuego(ancho * 0.5, alto * 0.28, "#ffd972", "#ff5964");
+        setTimeout(() => lanzarCohete(ancho * 0.24, alto * 0.22), 180);
+        setTimeout(() => lanzarCohete(ancho * 0.76, alto * 0.24), 360);
+        setTimeout(() => lanzarCohete(ancho * 0.5, alto * 0.16), 580);
+
+        // 5. Después de ~1.45 segundos, desaparece el regalo y sube la carta navideña
+        setTimeout(() => {
+          capaRegalo.classList.add("desaparecer");
+
+          setTimeout(() => {
+            capaRegalo.classList.add("oculto");
+          }, 650);
+
+          capaCarta.classList.add("visible");
+          capaCarta.setAttribute("aria-hidden", "false");
+        }, 1450);
+      }
+
+      btnRegalo.addEventListener("click", abrirRegalo);
+
+      // Extra interactivo: tocar fuera de la carta lanza un fuego artificial en ese lugar
+      escenario.addEventListener("pointerdown", (e) => {
+        if (!fuegosActivos) return;
+        if (e.target.closest(".carta") || e.target.closest("#btn-silencio")) return;
+        lanzarCohete(e.clientX, Math.min(e.clientY, alto * 0.55));
+      });
+
+      window.addEventListener("resize", redimensionar);
+      redimensionar();
+      requestAnimationFrame(animarEscena);
+    })();
+  </script>
+</body>
+</html>
